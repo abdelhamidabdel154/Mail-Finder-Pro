@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mail Finder Pro</title>
+<style>
+  /* ── Design tokens ─────────────────────────────────────────── */
+  :root {
+    --bg:        #0b0f1a;
+    --surface:   #111827;
+    --surface2:  #1a2235;
+    --border:    #1e2d45;
+    --border2:   #2a3f5f;
+    --accent:    #3b82f6;
+    --accent2:   #60a5fa;
+    --teal:      #14b8a6;
+    --green:     #22c55e;
+    --yellow:    #f59e0b;
+    --red:       #ef4444;
+    --orange:    #f97316;
+    --purple:    #a855f7;
+    --text:      #e2e8f0;
+    --text2:     #94a3b8;
+    --text3:     #475569;
+    --radius:    10px;
+    --radius-sm: 6px;
+    --shadow:    0 4px 24px rgba(0,0,0,.4);
+    --font-mono: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Layout ────────────────────────────────────────────────── */
+  .app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 56px;
+    flex-shrink: 0;
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; font-size: 16px; letter-spacing: -0.3px;
+    color: var(--text);
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--teal));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .logo-sub { color: var(--text2); font-weight: 400; font-size: 12px; }
+
+  .topbar-spacer { flex: 1; }
+
+  .tab-nav { display: flex; gap: 2px; }
+  .tab-btn {
+    padding: 6px 14px; border-radius: var(--radius-sm);
+    border: none; cursor: pointer;
+    font-size: 13px; font-weight: 500;
+    background: transparent; color: var(--text2);
+    transition: all .15s;
+  }
+  .tab-btn:hover { background: var(--surface2); color: var(--text); }
+  .tab-btn.active { background: var(--accent); color: #fff; }
+
+  .main-area { display: flex; flex: 1; overflow: hidden; }
+
+  /* ── Sidebar ───────────────────────────────────────────────── */
+  .sidebar {
+    width: 280px;
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    background: var(--surface);
+    flex-shrink: 0;
+    overflow-y: auto;
+  }
+
+  .sidebar-section { padding: 16px; border-bottom: 1px solid var(--border); }
+  .sidebar-section:last-child { border-bottom: none; }
+
+  .section-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--text3);
+    margin-bottom: 10px;
+  }
+
+  /* ── Account cards ─────────────────────────────────────────── */
+  .account-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 10px;
+    position: relative;
+  }
+  .account-card:last-child { margin-bottom: 0; }
+
+  .acc-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--purple));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 12px; flex-shrink: 0;
+  }
+  .acc-info { flex: 1; min-width: 0; }
+  .acc-label { font-weight: 600; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .acc-email { color: var(--text2); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .acc-status {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  }
+  .status-connected { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .status-error { background: var(--red); }
+  .status-testing { background: var(--yellow); animation: pulse 1s infinite; }
+
+  .acc-delete {
+    width: 20px; height: 20px; border-radius: 4px;
+    background: transparent; border: none; cursor: pointer;
+    color: var(--text3); font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .15s;
+  }
+  .acc-delete:hover { background: var(--red); color: #fff; }
+
+  /* ── Add account form ──────────────────────────────────────── */
+  .add-account-btn {
+    width: 100%; padding: 8px;
+    background: transparent;
+    border: 1px dashed var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--text2); font-size: 13px; cursor: pointer;
+    transition: all .15s;
+  }
+  .add-account-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(59,130,246,.05); }
+
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.7);
+    display: none; align-items: center; justify-content: center;
+    z-index: 1000; backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 24px;
+    width: 420px;
+    box-shadow: var(--shadow);
+  }
+  .modal h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .modal p { color: var(--text2); font-size: 13px; margin-bottom: 20px; }
+
+  /* ── Form elements ─────────────────────────────────────────── */
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 5px; }
+  .field input, .field select {
+    width: 100%; padding: 9px 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text); font-size: 13px;
+    outline: none; transition: border .15s;
+    font-family: inherit;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .field input::placeholder { color: var(--text3); }
+
+  .btn-row { display: flex; gap: 8px; justify-content: flex-end; }
+  .btn {
+    padding: 8px 16px; border-radius: var(--radius-sm);
+    border: none; cursor: pointer; font-size: 13px; font-weight: 600;
+    transition: all .15s;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent2); }
+  .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--surface2); color: var(--text); }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-teal { background: var(--teal); color: #fff; }
+  .btn-teal:hover { filter: brightness(1.1); }
+
+  /* ── Search panel ──────────────────────────────────────────── */
+  .content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  .search-panel {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+    flex-shrink: 0;
+  }
+
+  .search-row { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 12px; }
+  .search-main { flex: 1; }
+  .search-main input {
+    width: 100%; padding: 10px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text); font-size: 14px;
+    outline: none; transition: border .15s;
+    font-family: inherit;
+  }
+  .search-main input:focus { border-color: var(--accent); }
+
+  .filter-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  .filter-chip {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px; font-size: 12px; color: var(--text2);
+    white-space: nowrap;
+  }
+  .filter-chip input, .filter-chip select {
+    background: transparent; border: none; outline: none;
+    color: var(--text); font-size: 12px; font-family: inherit;
+    width: auto;
+  }
+  .filter-chip select { cursor: pointer; }
+
+  .search-actions { display: flex; gap: 8px; }
+
+  /* ── Results area ──────────────────────────────────────────── */
+  .results-area { flex: 1; overflow-y: auto; padding: 0; }
+
+  .results-header {
+    padding: 12px 20px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+    font-size: 13px; color: var(--text2);
+    flex-shrink: 0;
+    position: sticky; top: 0; z-index: 10;
+  }
+
+  .results-count {
+    font-weight: 700; color: var(--text);
+    font-size: 14px;
+  }
+
+  .live-indicator {
+    display: flex; align-items: center; gap: 6px;
+    color: var(--green); font-size: 12px; font-weight: 600;
+  }
+  .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 1s infinite; }
+
+  .progress-bar-wrap {
+    flex: 1; height: 3px;
+    background: var(--border);
+    border-radius: 2px; overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%; background: linear-gradient(90deg, var(--accent), var(--teal));
+    border-radius: 2px; transition: width .3s;
+    animation: none;
+  }
+  .progress-bar.active { animation: shimmer 1.5s infinite; }
+
+  /* ── Email cards ───────────────────────────────────────────── */
+  .email-list { padding: 12px 16px; }
+
+  .email-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all .15s;
+    animation: slideIn .2s ease;
+  }
+  .email-card:hover { border-color: var(--border2); background: var(--surface2); }
+  .email-card.new-mail { border-color: var(--teal); box-shadow: 0 0 12px rgba(20,184,166,.2); }
+
+  .email-header { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+  .email-from-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--orange), var(--yellow));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; flex-shrink: 0; color: #fff;
+  }
+  .email-meta { flex: 1; min-width: 0; }
+  .email-from { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .email-subject { color: var(--text2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .email-right { text-align: right; flex-shrink: 0; }
+  .email-date { font-size: 11px; color: var(--text3); }
+  .email-account { font-size: 11px; color: var(--accent2); margin-top: 2px; }
+
+  .email-preview {
+    color: var(--text2); font-size: 12px; line-height: 1.5;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    line-clamp: 2; overflow: hidden; margin-bottom: 10px;
+  }
+
+  .email-footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .folder-badge {
+    padding: 2px 8px; border-radius: 10px;
+    font-size: 11px; font-weight: 600;
+  }
+  .folder-Inbox { background: rgba(59,130,246,.2); color: var(--accent2); }
+  .folder-Spam { background: rgba(239,68,68,.2); color: #fca5a5; }
+  .folder-Promotions { background: rgba(168,85,247,.2); color: #d8b4fe; }
+  .folder-Social { background: rgba(20,184,166,.2); color: #5eead4; }
+  .folder-All { background: rgba(148,163,184,.15); color: var(--text2); }
+  .folder-default { background: rgba(148,163,184,.15); color: var(--text2); }
+
+  .auth-badge {
+    padding: 2px 7px; border-radius: 10px;
+    font-size: 10px; font-weight: 700; letter-spacing: .3px;
+    font-family: var(--font-mono);
+  }
+  .auth-pass { background: rgba(34,197,94,.15); color: #86efac; }
+  .auth-fail { background: rgba(239,68,68,.15); color: #fca5a5; }
+  .auth-neutral { background: rgba(148,163,184,.1); color: var(--text3); }
+
+  .new-badge {
+    padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 700;
+    background: var(--teal); color: #fff; animation: pulse 2s infinite;
+  }
+
+  /* ── Detail panel ──────────────────────────────────────────── */
+  .detail-panel {
+    width: 400px;
+    border-left: 1px solid var(--border);
+    background: var(--surface);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .detail-panel.hidden { display: none; }
+
+  .detail-header {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .detail-close {
+    width: 28px; height: 28px; border-radius: 6px;
+    background: transparent; border: none; cursor: pointer;
+    color: var(--text2); font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .detail-close:hover { background: var(--surface2); color: var(--text); }
+  .detail-title { font-weight: 700; font-size: 14px; flex: 1; }
+
+  .detail-body { flex: 1; overflow-y: auto; padding: 16px; }
+
+  .detail-row { margin-bottom: 16px; }
+  .detail-label { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--text3); margin-bottom: 4px; }
+  .detail-val { font-size: 13px; word-break: break-word; }
+  .detail-val.mono { font-family: var(--font-mono); font-size: 11px; color: var(--text2); background: var(--surface2); padding: 8px; border-radius: 6px; white-space: pre-wrap; }
+
+  .auth-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .auth-cell {
+    background: var(--surface2); border-radius: 8px; padding: 12px;
+    text-align: center;
+  }
+  .auth-cell-label { font-size: 11px; font-weight: 700; color: var(--text3); margin-bottom: 4px; }
+  .auth-cell-val { font-size: 18px; font-weight: 800; font-family: var(--font-mono); }
+  .auth-cell.pass .auth-cell-val { color: var(--green); }
+  .auth-cell.fail .auth-cell-val { color: var(--red); }
+  .auth-cell.none .auth-cell-val { color: var(--text3); }
+
+  /* ── Monitor panel ─────────────────────────────────────────── */
+  .monitor-bar {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin: 12px 20px;
+    display: none;
+  }
+  .monitor-bar.active { display: block; }
+
+  .monitor-title { font-weight: 700; font-size: 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .monitor-stats { display: flex; gap: 20px; margin-bottom: 10px; }
+  .monitor-stat { text-align: center; }
+  .monitor-stat-val { font-size: 24px; font-weight: 800; color: var(--accent2); font-family: var(--font-mono); }
+  .monitor-stat-label { font-size: 11px; color: var(--text3); }
+
+  .monitor-progress-wrap { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .monitor-progress { height: 100%; background: linear-gradient(90deg, var(--teal), var(--accent)); transition: width 1s linear; }
+
+  /* ── Empty & status states ─────────────────────────────────── */
+  .empty-state {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: 60px 20px; text-align: center;
+    color: var(--text2);
+  }
+  .empty-icon { font-size: 48px; margin-bottom: 16px; opacity: .4; }
+  .empty-title { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  .empty-sub { font-size: 13px; color: var(--text3); }
+
+  .account-event {
+    padding: 8px 20px;
+    font-size: 12px; color: var(--text2);
+    border-bottom: 1px solid var(--border);
+    background: rgba(59,130,246,.04);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .account-event .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+
+  /* ── Scroll & misc ─────────────────────────────────────────── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  .tag { display: inline-flex; align-items: center; gap: 4px; }
+
+  /* ── Animations ────────────────────────────────────────────── */
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .4; }
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes shimmer {
+    0%   { background-position: -200% center; }
+    100% { background-position: 200% center; }
+  }
+  .shimmer {
+    background: linear-gradient(90deg, var(--accent) 25%, var(--teal) 50%, var(--accent) 75%);
+    background-size: 200% auto; animation: shimmer 2s linear infinite;
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    font-size: 13px;
+    box-shadow: var(--shadow);
+    z-index: 2000;
+    animation: slideIn .2s ease;
+    max-width: 320px;
+  }
+  .toast.success { border-left: 3px solid var(--green); }
+  .toast.error   { border-left: 3px solid var(--red); }
+  .toast.info    { border-left: 3px solid var(--accent); }
+
+  .help-text {
+    font-size: 11px; color: var(--text3);
+    margin-top: 4px; line-height: 1.4;
+  }
+  .help-text a { color: var(--accent2); text-decoration: none; }
+  .help-text a:hover { text-decoration: underline; }
+
+  .comparison-section { margin-bottom: 16px; }
+  .comparison-header { font-size: 12px; font-weight: 700; color: var(--text2); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .comparison-row {
+    background: var(--surface2); border-radius: 8px; padding: 10px 12px;
+    margin-bottom: 6px; display: flex; align-items: center; gap: 10px;
+  }
+  .comparison-email { flex: 1; font-size: 12px; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Top bar -->
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-icon">✉️</div>
+      <div>
+        Mail Finder Pro
+        <div class="logo-sub">Multi-account IMAP search</div>
+      </div>
+    </div>
+    <div class="topbar-spacer"></div>
+    <div class="tab-nav">
+      <button class="tab-btn active" onclick="setTab('search')">🔍 Search</button>
+      <button class="tab-btn" onclick="setTab('monitor')">📡 Monitor</button>
+      <button class="tab-btn" onclick="setTab('compare')">⚖️ Compare</button>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main-area">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <div class="section-label">Connected Accounts</div>
+        <div id="account-list">
+          <div class="empty-state" style="padding:24px 0;font-size:12px;">
+            <div style="font-size:24px;margin-bottom:8px;">📭</div>
+            No accounts yet
+          </div>
+        </div>
+        <button class="add-account-btn" onclick="openAddModal()">+ Add Gmail Account</button>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="section-label">Quick Filters</div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <button class="tab-btn" style="text-align:left;padding:7px 10px;width:100%;justify-content:flex-start;display:flex;gap:8px;align-items:center;" onclick="setFolderFilter('inbox')">📥 Inbox only</button>
+          <button class="tab-btn" style="text-align:left;padding:7px 10px;width:100%;justify-content:flex-start;display:flex;gap:8px;align-items:center;" onclick="setFolderFilter('spam')">⚠️ Spam only</button>
+          <button class="tab-btn" style="text-align:left;padding:7px 10px;width:100%;justify-content:flex-start;display:flex;gap:8px;align-items:center;" onclick="setFolderFilter('promotions')">🏷️ Promotions</button>
+          <button class="tab-btn" style="text-align:left;padding:7px 10px;width:100%;justify-content:flex-start;display:flex;gap:8px;align-items:center;" onclick="setFolderFilter('social')">👥 Social</button>
+          <button class="tab-btn" style="text-align:left;padding:7px 10px;width:100%;justify-content:flex-start;display:flex;gap:8px;align-items:center;" onclick="setFolderFilter('all')">🌐 All Mail</button>
+        </div>
+      </div>
+
+      <div class="sidebar-section" id="stats-panel">
+        <div class="section-label">Session Stats</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;">
+            <span style="color:var(--text2)">Results found</span>
+            <span id="stat-results" style="font-weight:700;color:var(--accent2)">0</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;">
+            <span style="color:var(--text2)">Accounts searched</span>
+            <span id="stat-accounts" style="font-weight:700;color:var(--teal)">0</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;">
+            <span style="color:var(--text2)">SPF pass rate</span>
+            <span id="stat-spf" style="font-weight:700;color:var(--green)">–</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;">
+            <span style="color:var(--text2)">DKIM pass rate</span>
+            <span id="stat-dkim" style="font-weight:700;color:var(--green)">–</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Content area -->
+    <div class="content">
+      <!-- Search panel -->
+      <div class="search-panel" id="search-panel">
+        <!-- Search tab -->
+        <div id="tab-search">
+          <div class="search-row">
+            <div class="search-main">
+              <input type="text" id="kw-input" placeholder="Search by keyword, subject, or sender…" onkeydown="if(event.key==='Enter')doSearch()">
+            </div>
+            <div class="search-actions">
+              <button class="btn btn-primary" onclick="doSearch()" id="search-btn">Search</button>
+              <button class="btn btn-ghost" onclick="clearResults()">Clear</button>
+            </div>
+          </div>
+          <div class="filter-row">
+            <div class="filter-chip">
+              📋 Subject:
+              <input type="text" id="filter-subject" placeholder="e.g. Invoice #">
+            </div>
+            <div class="filter-chip">
+              👤 From:
+              <input type="text" id="filter-from" placeholder="sender@domain.com">
+            </div>
+            <div class="filter-chip">
+              ⏱ Last:
+              <input type="number" id="filter-since" placeholder="–" style="width:50px;">
+              min
+            </div>
+            <div class="filter-chip">
+              📁 Folder:
+              <select id="filter-folder">
+                <option value="all">All Mail</option>
+                <option value="inbox">Inbox</option>
+                <option value="spam">Spam</option>
+                <option value="promotions">Promotions</option>
+                <option value="social">Social</option>
+              </select>
+            </div>
+            <div class="filter-chip">
+              After:
+              <input type="date" id="filter-after" style="width:130px;">
+            </div>
+            <div class="filter-chip">
+              Before:
+              <input type="date" id="filter-before" style="width:130px;">
+            </div>
+          </div>
+        </div>
+
+        <!-- Monitor tab -->
+        <div id="tab-monitor" style="display:none;">
+          <div class="search-row">
+            <div class="search-main">
+              <input type="text" id="monitor-kw" placeholder="Filter monitored emails by keyword (optional)…">
+            </div>
+            <div class="search-actions">
+              <button class="btn btn-teal" onclick="startMonitor()" id="monitor-btn">▶ Start Monitor</button>
+              <button class="btn btn-ghost" onclick="stopMonitor()" id="monitor-stop" style="display:none;">■ Stop</button>
+            </div>
+          </div>
+          <div class="filter-row">
+            <div class="filter-chip">
+              ⏱ Duration:
+              <input type="number" id="monitor-duration" value="5" style="width:50px;">
+              minutes
+            </div>
+            <div class="filter-chip">
+              📋 Subject filter:
+              <input type="text" id="monitor-subject" placeholder="optional">
+            </div>
+          </div>
+          <div class="help-text" style="margin-top:8px;">Monitors Inbox across all accounts every 15 seconds. New matching emails appear instantly.</div>
+        </div>
+
+        <!-- Compare tab -->
+        <div id="tab-compare" style="display:none;">
+          <div class="search-row">
+            <div class="search-main">
+              <input type="text" id="compare-subject" placeholder="Search by exact subject to compare placement across accounts…">
+            </div>
+            <div class="search-actions">
+              <button class="btn btn-primary" onclick="doCompare()">Compare</button>
+            </div>
+          </div>
+          <div class="help-text" style="margin-top:8px;">Find the same email across your accounts and see where it landed (Inbox, Spam, Promotions, etc.) and its authentication status on each.</div>
+        </div>
+      </div>
+
+      <!-- Monitor status bar -->
+      <div class="monitor-bar" id="monitor-bar">
+        <div class="monitor-title">
+          <span class="live-dot"></span>
+          <span class="shimmer">Live Monitoring</span>
+          <span id="monitor-duration-label" style="color:var(--text2);font-size:12px;font-weight:400;"></span>
+        </div>
+        <div class="monitor-stats">
+          <div class="monitor-stat">
+            <div class="monitor-stat-val" id="mon-captured">0</div>
+            <div class="monitor-stat-label">Captured</div>
+          </div>
+          <div class="monitor-stat">
+            <div class="monitor-stat-val" id="mon-remaining">–</div>
+            <div class="monitor-stat-label">Seconds left</div>
+          </div>
+        </div>
+        <div class="monitor-progress-wrap">
+          <div class="monitor-progress" id="monitor-progress-bar" style="width:100%"></div>
+        </div>
+      </div>
+
+      <!-- Results header + list -->
+      <div style="flex:1;overflow:hidden;display:flex;flex-direction:column;">
+        <div class="results-header" id="results-header" style="display:none;">
+          <span class="results-count" id="results-count">0 results</span>
+          <div id="live-indicator" class="live-indicator" style="display:none;">
+            <div class="live-dot"></div> Live
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+          </div>
+          <span id="accounts-done" style="font-size:11px;color:var(--text3);"></span>
+        </div>
+
+        <div style="flex:1;overflow:hidden;display:flex;">
+          <div class="results-area" id="results-area">
+            <div class="empty-state" id="empty-state">
+              <div class="empty-icon">✉️</div>
+              <div class="empty-title">Ready to search</div>
+              <div class="empty-sub">Add Gmail accounts and run a search to see results stream in real-time</div>
+            </div>
+          </div>
+
+          <!-- Detail panel -->
+          <div class="detail-panel hidden" id="detail-panel">
+            <div class="detail-header">
+              <div class="detail-title">Email Details</div>
+              <button class="detail-close" onclick="closeDetail()">✕</button>
+            </div>
+            <div class="detail-body" id="detail-body"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Account Modal -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <h3>Add Gmail Account</h3>
+    <p>Connect via IMAP using a Gmail App Password. Your credentials are used only for IMAP connections and never stored externally.</p>
+    <div class="field">
+      <label>Label (optional)</label>
+      <input type="text" id="acc-label" placeholder="e.g. Work Gmail, Personal">
+    </div>
+    <div class="field">
+      <label>Gmail Address</label>
+      <input type="email" id="acc-email" placeholder="you@gmail.com">
+    </div>
+    <div class="field">
+      <label>App Password</label>
+      <input type="password" id="acc-password" placeholder="xxxx xxxx xxxx xxxx">
+      <div class="help-text">
+        Generate one at <a href="https://myaccount.google.com/apppasswords" target="_blank">myaccount.google.com/apppasswords</a>.<br>
+        Requires 2-Step Verification to be enabled on your Google account.
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="closeAddModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="addAccount()" id="add-btn">Connect Account</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = window.location.origin;
+let results = [];
+let resultCount = 0;
+let accountsDone = 0;
+let accountsTotal = 0;
+let currentSSE = null;
+let currentTab = 'search';
+let monitorStartTime = null;
+let monitorDuration = 5;
+let monitorTickInterval = null;
+
+// ── Tab management ───────────────────────────────────────────────────────────
+function setTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent.toLowerCase().includes(tab));
+  });
+  ['search','monitor','compare'].forEach(t => {
+    document.getElementById('tab-'+t).style.display = (t===tab)?'':'none';
+  });
+}
+
+function setFolderFilter(folder) {
+  document.getElementById('filter-folder').value = folder;
+  setTab('search');
+  doSearch();
+}
+
+// ── Account management ───────────────────────────────────────────────────────
+async function loadAccounts() {
+  try {
+    const r = await fetch(API+'/api/accounts');
+    const data = await r.json();
+    renderAccounts(data);
+  } catch(e) {
+    // Server might not be running yet
+  }
+}
+
+function renderAccounts(accs) {
+  const el = document.getElementById('account-list');
+  if (!accs.length) {
+    el.innerHTML = `<div class="empty-state" style="padding:24px 0;font-size:12px;"><div style="font-size:24px;margin-bottom:8px;">📭</div>No accounts yet</div>`;
+    return;
+  }
+  el.innerHTML = accs.map(a => `
+    <div class="account-card">
+      <div class="acc-avatar">${(a.label||a.email)[0].toUpperCase()}</div>
+      <div class="acc-info">
+        <div class="acc-label">${escHtml(a.label||a.email)}</div>
+        <div class="acc-email">${escHtml(a.email)}</div>
+        ${a.error ? `<div style="font-size:10px;color:var(--red);margin-top:2px;">${escHtml(a.error.slice(0,60))}</div>` : ''}
+      </div>
+      <div class="acc-status ${a.status==='connected'?'status-connected':a.status==='testing'?'status-testing':'status-error'}"></div>
+      <button class="acc-delete" onclick="deleteAccount('${a.id}')" title="Remove">✕</button>
+    </div>
+  `).join('');
+}
+
+function openAddModal() {
+  document.getElementById('add-modal').classList.add('open');
+  document.getElementById('acc-email').focus();
+}
+function closeAddModal() {
+  document.getElementById('add-modal').classList.remove('open');
+  ['acc-label','acc-email','acc-password'].forEach(id => document.getElementById(id).value='');
+}
+
+async function addAccount() {
+  const label    = document.getElementById('acc-label').value.trim();
+  const email    = document.getElementById('acc-email').value.trim();
+  const password = document.getElementById('acc-password').value.trim();
+  if (!email || !password) { showToast('Enter email and app password.','error'); return; }
+
+  const btn = document.getElementById('add-btn');
+  btn.disabled = true; btn.textContent = 'Connecting…';
+
+  try {
+    const r = await fetch(API+'/api/accounts', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({email, password, label})
+    });
+    const acc = await r.json();
+    closeAddModal();
+    showToast('Account added — testing connection…','info');
+    // Poll for status
+    const poll = setInterval(async () => {
+      const r2 = await fetch(API+'/api/accounts');
+      const accs = await r2.json();
+      renderAccounts(accs);
+      const found = accs.find(a=>a.id===acc.id);
+      if (found && found.status !== 'testing') {
+        clearInterval(poll);
+        if (found.status === 'connected') {
+          showToast(`✅ ${found.email} connected!`, 'success');
+        } else {
+          showToast(`❌ Connection failed: ${found.error||'Unknown error'}`, 'error');
+        }
+      }
+    }, 1500);
+  } catch(e) {
+    showToast('Cannot reach backend. Make sure the server is running.','error');
+  }
+  btn.disabled = false; btn.textContent = 'Connect Account';
+}
+
+async function deleteAccount(id) {
+  await fetch(API+'/api/accounts/'+id, {method:'DELETE'});
+  loadAccounts();
+  showToast('Account removed.','info');
+}
+
+// ── Search ───────────────────────────────────────────────────────────────────
+function doSearch() {
+  if (currentSSE) { currentSSE.close(); currentSSE = null; }
+  clearResults(false);
+
+  const params = new URLSearchParams({
+    keywords: document.getElementById('kw-input').value.trim(),
+    subject:  document.getElementById('filter-subject').value.trim(),
+    from:     document.getElementById('filter-from').value.trim(),
+    since:    document.getElementById('filter-since').value.trim(),
+    after:    document.getElementById('filter-after').value.trim(),
+    before:   document.getElementById('filter-before').value.trim(),
+    folder:   document.getElementById('filter-folder').value,
+  });
+
+  startSSE(API+'/api/search/stream?'+params.toString(), 'search');
+}
+
+function doCompare() {
+  const subject = document.getElementById('compare-subject').value.trim();
+  if (!subject) { showToast('Enter a subject to compare.','error'); return; }
+  if (currentSSE) { currentSSE.close(); currentSSE = null; }
+  clearResults(false);
+
+  const params = new URLSearchParams({subject, folder: 'all'});
+  startSSE(API+'/api/search/stream?'+params.toString(), 'compare');
+}
+
+function startMonitor() {
+  if (currentSSE) { currentSSE.close(); currentSSE = null; }
+  clearResults(false);
+
+  monitorDuration = parseInt(document.getElementById('monitor-duration').value)||5;
+  monitorStartTime = Date.now();
+
+  const params = new URLSearchParams({
+    keywords: document.getElementById('monitor-kw').value.trim(),
+    subject:  document.getElementById('monitor-subject').value.trim(),
+    duration: monitorDuration,
+  });
+
+  document.getElementById('monitor-btn').style.display = 'none';
+  document.getElementById('monitor-stop').style.display = '';
+  document.getElementById('monitor-bar').classList.add('active');
+  document.getElementById('monitor-duration-label').textContent = `— ${monitorDuration} minutes`;
+  document.getElementById('mon-remaining').textContent = monitorDuration*60;
+
+  startSSE(API+'/api/monitor/stream?'+params.toString(), 'monitor');
+}
+
+function stopMonitor() {
+  if (currentSSE) { currentSSE.close(); currentSSE = null; }
+  endMonitorUI();
+}
+
+function endMonitorUI() {
+  document.getElementById('monitor-btn').style.display = '';
+  document.getElementById('monitor-stop').style.display = 'none';
+  document.getElementById('live-indicator').style.display = 'none';
+  document.getElementById('monitor-bar').classList.remove('active');
+}
+
+function startSSE(url, mode) {
+  results = [];
+  resultCount = 0;
+  accountsDone = 0;
+  accountsTotal = 0;
+
+  updateStats();
+
+  document.getElementById('results-header').style.display = 'flex';
+  document.getElementById('live-indicator').style.display = 'flex';
+  document.getElementById('progress-bar').style.width = '10%';
+  document.getElementById('progress-bar').classList.add('active');
+  document.getElementById('empty-state').style.display = 'none';
+
+  const sse = new EventSource(url);
+  currentSSE = sse;
+
+  sse.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    handleSSEEvent(msg.type, msg.data, mode);
+  };
+
+  sse.onerror = () => {
+    sse.close();
+    currentSSE = null;
+    document.getElementById('live-indicator').style.display = 'none';
+    document.getElementById('progress-bar').classList.remove('active');
+    if (mode === 'monitor') endMonitorUI();
+  };
+}
+
+function handleSSEEvent(type, data, mode) {
+  switch(type) {
+    case 'result':
+      data.is_new = mode==='monitor';
+      results.push(data);
+      resultCount++;
+      prependEmailCard(data);
+      updateStats();
+      updateResultsCount();
+      break;
+
+    case 'account_start':
+      accountsTotal++;
+      addEventRow(`Searching ${data.label||data.email}…`);
+      break;
+
+    case 'account_done':
+      accountsDone++;
+      document.getElementById('accounts-done').textContent = `${accountsDone}/${accountsTotal} accounts`;
+      document.getElementById('progress-bar').style.width = Math.round((accountsDone/Math.max(accountsTotal,1))*100)+'%';
+      break;
+
+    case 'account_error':
+      addEventRow(`⚠️ ${data.email}: ${data.error}`, true);
+      accountsDone++;
+      break;
+
+    case 'monitor_tick':
+      document.getElementById('mon-captured').textContent = data.captured;
+      document.getElementById('mon-remaining').textContent = data.remaining;
+      const pct = ((data.remaining) / (monitorDuration*60)) * 100;
+      document.getElementById('monitor-progress-bar').style.width = pct+'%';
+      break;
+
+    case 'monitor_done':
+      showToast(`Monitor finished. ${data.captured} emails captured.`, 'success');
+      endMonitorUI();
+      break;
+
+    case 'monitor_start':
+      addEventRow(`📡 Monitoring ${data.duration} minutes across all accounts…`);
+      break;
+
+    case 'info':
+      addEventRow(data);
+      break;
+
+    case 'error':
+      addEventRow(`❌ ${data}`, true);
+      break;
+
+    case 'done':
+      document.getElementById('live-indicator').style.display = 'none';
+      document.getElementById('progress-bar').style.width = '100%';
+      document.getElementById('progress-bar').classList.remove('active');
+      if (mode === 'monitor') endMonitorUI();
+      if (resultCount === 0) {
+        document.getElementById('results-area').innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">🔍</div>
+            <div class="empty-title">No results found</div>
+            <div class="empty-sub">Try different keywords or check your account connections</div>
+          </div>`;
+      }
+      break;
+  }
+}
+
+// ── Results rendering ────────────────────────────────────────────────────────
+function prependEmailCard(email) {
+  const area = document.getElementById('results-area');
+  const emptyState = area.querySelector('.empty-state');
+  if (emptyState) emptyState.remove();
+
+  let list = area.querySelector('.email-list');
+  if (!list) {
+    list = document.createElement('div');
+    list.className = 'email-list';
+    area.prepend(list);
+  }
+
+  const card = document.createElement('div');
+  card.className = 'email-card' + (email.is_new?' new-mail':'');
+  card.innerHTML = emailCardHTML(email);
+  card.addEventListener('click', () => openDetail(email));
+  list.prepend(card);
+}
+
+function emailCardHTML(e) {
+  const from = e.from || '(unknown)';
+  const initial = extractName(from)[0]?.toUpperCase() || '?';
+  const dateFormatted = e.date ? formatDate(e.date) : e.date_raw || '';
+  const folderClass = 'folder-' + (e.folder || 'default').replace(/\s+/g,'');
+
+  return `
+    <div class="email-header">
+      <div class="email-from-avatar">${escHtml(initial)}</div>
+      <div class="email-meta">
+        <div class="email-from">${escHtml(extractName(from))}</div>
+        <div class="email-subject">${escHtml(e.subject||'(no subject)')}</div>
+      </div>
+      <div class="email-right">
+        <div class="email-date">${escHtml(dateFormatted)}</div>
+        <div class="email-account">${escHtml(e.account_label||e.account_email||'')}</div>
+      </div>
+    </div>
+    <div class="email-preview">${escHtml(e.preview||'')}</div>
+    <div class="email-footer">
+      <span class="folder-badge ${folderClass}">${escHtml(e.folder||'Mail')}</span>
+      ${authBadge('SPF', e.spf)}
+      ${authBadge('DKIM', e.dkim)}
+      ${authBadge('DMARC', e.dmarc)}
+      ${e.is_new ? '<span class="new-badge">NEW</span>' : ''}
+      <button class="btn btn-ghost" style="margin-left:auto;padding:6px 10px;font-size:11px;" onclick="event.stopPropagation(); deleteResult('${escHtml(e.id)}')">Delete</button>
+    </div>
+  `;
+}
+
+function authBadge(label, val) {
+  if (!val || val==='none') return `<span class="auth-badge auth-neutral">${label}:–</span>`;
+  const cls = val==='pass' ? 'auth-pass' : 'auth-fail';
+  return `<span class="auth-badge ${cls}">${label}:${val.toUpperCase()}</span>`;
+}
+
+async function deleteResult(resultId) {
+  const result = results.find(r => r.id === resultId);
+  if (!result) return;
+
+  try {
+    const response = await fetch(API + '/api/messages/delete', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        account_id: result.account_id,
+        message_uid: result.message_uid || result.uid,
+        folder: result.folder_raw || result.folder || 'INBOX'
+      })
+    });
+    const data = await response.json();
+    if (!response.ok || !data.ok) {
+      throw new Error(data.error || 'Delete failed');
+    }
+    results = results.filter(r => r.id !== resultId);
+    resultCount = results.length;
+    renderResults();
+    updateStats();
+    updateResultsCount();
+    showToast('Email deleted.', 'success');
+  } catch (e) {
+    showToast('Unable to delete email from mailbox.', 'error');
+  }
+}
+
+function addEventRow(msg, isError=false) {
+  const area = document.getElementById('results-area');
+  const list = area.querySelector('.email-list');
+  const row = document.createElement('div');
+  row.className = 'account-event';
+  row.innerHTML = `<div class="dot" style="background:${isError?'var(--red)':'var(--accent)'}"></div>${escHtml(msg)}`;
+  if (list) {
+    list.before(row);
+  } else {
+    const empty = area.querySelector('.empty-state');
+    if (empty) empty.before(row); else area.prepend(row);
+  }
+}
+
+// ── Detail panel ─────────────────────────────────────────────────────────────
+function openDetail(e) {
+  document.getElementById('detail-panel').classList.remove('hidden');
+  const spfClass  = authClass(e.spf);
+  const dkimClass = authClass(e.dkim);
+  const dmarcClass= authClass(e.dmarc);
+
+  // Find same-subject emails in other accounts for comparison
+  const msgId = e.message_id;
+  const sameSubject = results.filter(r => r.subject === e.subject && r.id !== e.id);
+
+  document.getElementById('detail-body').innerHTML = `
+    <div class="detail-row">
+      <div class="detail-label">Subject</div>
+      <div class="detail-val">${escHtml(e.subject||'(no subject)')}</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">From</div>
+      <div class="detail-val">${escHtml(e.from||'')}</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">To</div>
+      <div class="detail-val">${escHtml(e.to||'')}</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Date</div>
+      <div class="detail-val">${escHtml(e.date||e.date_raw||'')}</div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-label">Account</div>
+      <div class="detail-val">${escHtml(e.account_email||'')} <span class="folder-badge folder-${(e.folder||'').replace(/\s+/g,'')}" style="margin-left:6px;">${escHtml(e.folder||'')}</span></div>
+    </div>
+
+    <div class="detail-row">
+      <div class="detail-label">Authentication</div>
+      <div class="auth-grid">
+        <div class="auth-cell ${spfClass}">
+          <div class="auth-cell-label">SPF</div>
+          <div class="auth-cell-val">${(e.spf||'–').toUpperCase()}</div>
+        </div>
+        <div class="auth-cell ${dkimClass}">
+          <div class="auth-cell-label">DKIM</div>
+          <div class="auth-cell-val">${(e.dkim||'–').toUpperCase()}</div>
+        </div>
+        <div class="auth-cell ${dmarcClass}">
+          <div class="auth-cell-label">DMARC</div>
+          <div class="auth-cell-val">${(e.dmarc||'–').toUpperCase()}</div>
+        </div>
+      </div>
+    </div>
+
+    ${e.auth_raw ? `
+    <div class="detail-row">
+      <div class="detail-label">Raw Auth Headers</div>
+      <div class="detail-val mono">${escHtml(e.auth_raw)}</div>
+    </div>` : ''}
+
+    <div class="detail-row">
+      <div class="detail-label">Preview</div>
+      <div class="detail-val" style="color:var(--text2);line-height:1.6;">${escHtml(e.preview||'No preview available')}</div>
+    </div>
+
+    ${sameSubject.length ? `
+    <div class="detail-row">
+      <div class="detail-label">Same email in other accounts (${sameSubject.length})</div>
+      ${sameSubject.map(r => `
+        <div class="comparison-row">
+          <div class="comparison-email">${escHtml(r.account_email||'')}</div>
+          <span class="folder-badge folder-${(r.folder||'').replace(/\s+/g,'')}">${escHtml(r.folder||'')}</span>
+          ${authBadge('SPF',r.spf)}
+          ${authBadge('DKIM',r.dkim)}
+        </div>
+      `).join('')}
+    </div>` : ''}
+  `;
+}
+
+function closeDetail() {
+  document.getElementById('detail-panel').classList.add('hidden');
+}
+
+function authClass(val) {
+  if (!val || val==='none' || val==='–') return 'none';
+  return val==='pass' ? 'pass' : 'fail';
+}
+
+// ── Stats ────────────────────────────────────────────────────────────────────
+function updateStats() {
+  document.getElementById('stat-results').textContent = resultCount;
+
+  const accs = new Set(results.map(r=>r.account_id));
+  document.getElementById('stat-accounts').textContent = accs.size;
+
+  if (results.length) {
+    const spfPass  = results.filter(r=>r.spf==='pass').length;
+    const dkimPass = results.filter(r=>r.dkim==='pass').length;
+    document.getElementById('stat-spf').textContent  = Math.round(spfPass/results.length*100)+'%';
+    document.getElementById('stat-dkim').textContent = Math.round(dkimPass/results.length*100)+'%';
+  }
+}
+
+function updateResultsCount() {
+  document.getElementById('results-count').textContent =
+    resultCount === 1 ? '1 result' : `${resultCount} results`;
+}
+
+function clearResults(resetForm=true) {
+  results = [];
+  resultCount = 0;
+  accountsDone = 0;
+  accountsTotal = 0;
+  document.getElementById('results-area').innerHTML = `
+    <div class="empty-state" id="empty-state">
+      <div class="empty-icon">✉️</div>
+      <div class="empty-title">Ready to search</div>
+      <div class="empty-sub">Add Gmail accounts and run a search to see results stream in real-time</div>
+    </div>`;
+  document.getElementById('results-header').style.display = 'none';
+  document.getElementById('detail-panel').classList.add('hidden');
+  updateStats();
+  if (resetForm) {
+    ['kw-input','filter-subject','filter-from','filter-since','filter-after','filter-before'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+  }
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+function escHtml(s) {
+  return String(s||'')
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+function extractName(from) {
+  const m = from.match(/^"?([^"<]+)"?\s*</);
+  if (m) return m[1].trim();
+  const em = from.match(/<([^>]+)>/);
+  if (em) return em[1].split('@')[0];
+  return from.split('@')[0] || from;
+}
+
+function formatDate(iso) {
+  try {
+    const d = new Date(iso);
+    const now = new Date();
+    const diff = now - d;
+    if (diff < 60000) return 'just now';
+    if (diff < 3600000) return Math.floor(diff/60000)+'m ago';
+    if (diff < 86400000) return Math.floor(diff/3600000)+'h ago';
+    return d.toLocaleDateString(undefined, {month:'short', day:'numeric'});
+  } catch(e) { return iso; }
+}
+
+function showToast(msg, type='info') {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+loadAccounts();
+setInterval(loadAccounts, 3000);
+
+// Check server connectivity
+fetch(API+'/api/status').catch(() => {
+  showToast('Backend not running. Start mail_finder_server.py first.', 'error');
+});
+</script>
+</body>
+</html>
